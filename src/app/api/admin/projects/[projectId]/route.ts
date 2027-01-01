@@ -101,16 +101,17 @@ export async function GET(
       );
     }
 
-    const [rawApiKeys, collections, recentUploads] = await Promise.all([
+    const [rawApiKeys, collections, recentUploads, users] = await Promise.all([
       storage.listApiKeys(projectId),
       storage.listCollections(projectId),
       storage.listUploads(projectId, 20),
+      storage.listUsers(projectId, 100),
     ]);
 
     const apiKeys = rawApiKeys.map(toPublicApiKey);
 
     return NextResponse.json(
-      { project, apiKeys, collections, recentUploads },
+      { project, apiKeys, collections, recentUploads, users },
       { status: 200 }
     );
   } catch (error) {

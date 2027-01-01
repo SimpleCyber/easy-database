@@ -32,15 +32,19 @@ export type AuthErrorCode =
   | "INVALID_TOKEN"
   | "FORBIDDEN_EMAIL"
   | "CSRF_ORIGIN_MISMATCH"
-  | "AUTH_CONFIG_ERROR";
+  | "AUTH_CONFIG_ERROR"
+  | "INVALID_CREDENTIALS"
+  | "INVALID_EMAIL"
+  | "INVALID_PASSWORD"
+  | "USER_DISABLED";
 
 export class AuthError extends Error {
   readonly code: AuthErrorCode;
-  readonly status: 401 | 403 | 500;
+  readonly status: 400 | 401 | 403 | 500;
 
   constructor(
     code: AuthErrorCode,
-    status: 401 | 403 | 500,
+    status: 400 | 401 | 403 | 500,
     message: string
   ) {
     super(message);

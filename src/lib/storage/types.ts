@@ -6,6 +6,9 @@ import type {
   ProjectRecord,
   ProjectSecurityConfig,
   ProjectStatus,
+  ProjectUserProvider,
+  ProjectUserRecord,
+  PublicProjectUser,
   StoredDocument,
   UploadRecord,
 } from "@/lib/types";
@@ -67,6 +70,15 @@ export interface CreateUploadRecordInput {
   width: number | null;
   height: number | null;
   folder: string;
+}
+
+export interface CreateProjectUserInput {
+  email: string;
+  displayName?: string | null;
+  photoUrl?: string | null;
+  provider: ProjectUserProvider;
+  emailVerified?: boolean;
+  passwordHash?: string | null;
 }
 
 export type StorageErrorCode =
@@ -227,6 +239,27 @@ export interface StorageProvider {
   listUploads(projectId: string, limit?: number): Promise<UploadRecord[]>;
   getUpload(projectId: string, uploadId: string): Promise<UploadRecord | null>;
   deleteUpload(projectId: string, uploadId: string): Promise<boolean>;
+
+  listUsers(projectId: string, limit?: number): Promise<PublicProjectUser[]>;
+  getUserById(projectId: string, userId: string): Promise<ProjectUserRecord | null>;
+  getUserByEmail(
+    projectId: string,
+    email: string
+  ): Promise<ProjectUserRecord | null>;
+  createUser(
+    projectId: string,
+    input: CreateProjectUserInput
+  ): Promise<ProjectUserRecord>;
+  touchUserLogin(
+    projectId: string,
+    userId: string,
+    updates?: {
+      displayName?: string | null;
+      photoUrl?: string | null;
+      emailVerified?: boolean;
+    }
+  ): Promise<ProjectUserRecord | null>;
+  deleteUser(projectId: string, userId: string): Promise<boolean>;
 
   recordApiRequest(projectId: string): Promise<void>;
 }

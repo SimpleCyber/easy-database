@@ -5,6 +5,8 @@ import type {
   CollectionMeta,
   ProjectRecord,
   ProjectSecurityConfig,
+  ProjectUserRecord,
+  PublicProjectUser,
   StoredDocument,
   UploadRecord,
 } from "@/lib/types";
@@ -13,6 +15,7 @@ import {
   StorageError,
   type CreateApiKeyInput,
   type CreateProjectInput,
+  type CreateProjectUserInput,
   type CreateUploadRecordInput,
   type FirestoreBackend,
   type ListDocumentsOptions,
@@ -296,6 +299,10 @@ export class FirestoreStorageProvider implements StorageProvider {
     return `${this.projectPath(projectId)}/uploads`;
   }
 
+  private usersPath(projectId: string): string {
+    return `${this.projectPath(projectId)}/users`;
+  }
+
   async ensureAppMeta(ownerEmail: string): Promise<AppMeta> {
     const metaRef = this.backend.doc(APP_META_PATH);
     return this.backend.runTransaction(async (tx) => {
@@ -560,6 +567,13 @@ export class FirestoreStorageProvider implements StorageProvider {
       if (uploadData && typeof uploadData.bytes === "number") {
         deletedUploadBytes += uploadData.bytes;
       }
+    }
+
+    const usersSnap = await this.backend
+      .collection(this.usersPath(projectId))
+      .get();
+    for (const userDoc of usersSnap.docs) {
+      await this.backend.doc(userDoc.path).delete();
     }
 
     const projectRef = this.backend.doc(this.projectPath(projectId));
@@ -1342,5 +1356,166 @@ export class FirestoreStorageProvider implements StorageProvider {
         } as unknown as Record<string, unknown>);
       }
     });
+  }
+
+  async listUsers(
+    projectId: string,
+    limit = 100
+  ): Promise<PublicProjectUser[]> {
+    const clampedLimit = Math.min(200, Math.max(1, Math.floor(limit)));
+    const snap = await this.backend
+      .collection(this.usersPath(projectId))
+      .get();
+    return snap.docs
+      .map((doc) => doc.data() as unknown as ProjectUserRecord | undefined)
+      .filter(
+        (u): u is ProjectUserRecord =>
+          u !== undefined && u.projectId === projectId
+      )
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, clampedLimit)
+      .map(({ passwordHash: _omitted, ...publicUser }) => {
+        void _omitted;
+        return publicUser;
+      });
+  }
+
+  async getUserById(
+    projectId: string,
+    userId: string
+  ): Promise<ProjectUserRecord | null> {
+    if (!userId) return null;
+    const snap = await this.backend
+      .doc(`${this.usersPath(projectId)}/${userId}`)
+      .get();
+    if (!snap.exists || !snap.data()) {
+      return null;
+    }
+    const record = snap.data() as unknown as ProjectUserRecord;
+    return record.projectId === projectId ? record : null;
+  }
+
+  async getUserByEmail(
+    projectId: string,
+    email: string
+  ): Promise<ProjectUserRecord | null> {
+    const normalized = email.trim().toLowerCase();
+    if (!normalized) return null;
+    const snap = await this.backend
+      .collection(this.usersPath(projectId))
+      .where("email", "==", normalized)
+      .get();
+    for (const doc of snap.docs) {
+      const record = doc.data() as unknown as ProjectUserRecord | undefined;
+      if (record && record.projectId === projectId) {
+        return record;
+      }
+    }
+    return null;
+  }
+
+  async createUser(
+    projectId: string,
+    input: CreateProjectUserInput
+  ): Promise<ProjectUserRecord> {
+    const normalizedEmail = input.email.trim().toLowerCase();
+    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      throw new StorageError(
+        "VALIDATION_ERROR",
+        400,
+        "A valid email address is required."
+      );
+    }
+
+    const existing = await this.getUserByEmail(projectId, normalizedEmail);
+    if (existing) {
+      throw new ConflictError(
+        `A user with email "${normalizedEmail}" already exists in this project.`
+      );
+    }
+
+    const project = await this.getProject(projectId);
+    if (!project) {
+      throw new StorageError(
+        "NOT_FOUND",
+        404,
+        `Project "${projectId}" does not exist.`
+      );
+    }
+
+    const userId = randomId("usr_", 10);
+    const now = new Date().toISOString();
+    const record: ProjectUserRecord = {
+      id: userId,
+      projectId,
+      email: normalizedEmail,
+      displayName: input.displayName?.trim() || null,
+      photoUrl: input.photoUrl?.trim() || null,
+      provider: input.provider,
+      emailVerified: Boolean(input.emailVerified),
+      passwordHash: input.passwordHash ?? null,
+      disabled: false,
+      createdAt: now,
+      lastLoginAt: now,
+    };
+
+    await this.backend
+      .doc(`${this.usersPath(projectId)}/${userId}`)
+      .set(record as unknown as Record<string, unknown>);
+
+    return record;
+  }
+
+  async touchUserLogin(
+    projectId: string,
+    userId: string,
+    updates?: {
+      displayName?: string | null;
+      photoUrl?: string | null;
+      emailVerified?: boolean;
+    }
+  ): Promise<ProjectUserRecord | null> {
+    const userRef = this.backend.doc(`${this.usersPath(projectId)}/${userId}`);
+    const snap = await userRef.get();
+    if (!snap.exists || !snap.data()) {
+      return null;
+    }
+    const existing = snap.data() as unknown as ProjectUserRecord;
+    if (existing.projectId !== projectId) {
+      return null;
+    }
+
+    const now = new Date().toISOString();
+    const updated: ProjectUserRecord = {
+      ...existing,
+      displayName:
+        updates?.displayName !== undefined
+          ? updates.displayName
+          : existing.displayName,
+      photoUrl:
+        updates?.photoUrl !== undefined ? updates.photoUrl : existing.photoUrl,
+      emailVerified:
+        updates?.emailVerified !== undefined
+          ? updates.emailVerified
+          : existing.emailVerified,
+      lastLoginAt: now,
+    };
+
+    await userRef.set(updated as unknown as Record<string, unknown>);
+    return updated;
+  }
+
+  async deleteUser(projectId: string, userId: string): Promise<boolean> {
+    const userRef = this.backend.doc(`${this.usersPath(projectId)}/${userId}`);
+    const snap = await userRef.get();
+    if (!snap.exists || !snap.data()) {
+      return false;
+    }
+    const existing = snap.data() as unknown as ProjectUserRecord;
+    if (existing.projectId !== projectId) {
+      return false;
+    }
+    await userRef.delete();
+    return true;
   }
 }

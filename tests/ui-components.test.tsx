@@ -231,11 +231,14 @@ describe("Responsive UI components", () => {
     // Responsive header flex direction
     expect(container.querySelector(".sm\\:flex-row")).toBeTruthy();
 
-    // Switch through all 4 tabs without errors
+    // Switch through all tabs without errors
     fireEvent.click(screen.getByRole("tab", { name: /data explorer/i }));
     expect(
       screen.getByRole("heading", { name: "posts" })
     ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: /authentication/i }));
+    expect(screen.getByText("Authenticated users")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("tab", { name: /uploads/i }));
     expect(screen.getByText(/easydb\/proj_demo123456\/hero/i)).toBeInTheDocument();

@@ -78,8 +78,13 @@ Available Endpoints:
 4. Get / Replace / Update / Delete single document:
    GET | PUT | PATCH | DELETE ${basePath}/collections/:collection/documents/:docId
 5. Upload image (Cloudinary): POST ${basePath}/uploads (multipart/form-data with "file" and optional "folder")
+6. Authentication (Email/Password & Google):
+   - Sign up: POST ${basePath}/auth/signup ({ email, password, displayName? }) -> { user, token }
+   - Log in: POST ${basePath}/auth/login ({ email, password }) -> { user, token }
+   - Google Sign-In: POST ${basePath}/auth/google ({ idToken }) -> { user, token }
+   - Current user: GET ${basePath}/auth/me (Header: Authorization: Bearer <token>) -> { user }
 
-Create a reusable lib/easydb.ts helper with collection(name) CRUD methods (add, list, get, update, remove) and uploadImage(file, folder) using fetch and env vars.`;
+Create a reusable lib/easydb.ts helper with collection(name) CRUD methods, auth (signup, login, google, me), and uploadImage(file, folder) using fetch and env vars.`;
 
   const miniSdkSnippet = `// lib/easydb.ts — Drop-in Firebase-style helper for any Next.js / React / JS app
 const BASE_URL = "${basePath}";
@@ -140,6 +145,27 @@ export const easydb = {
       method: "POST",
       body: form,
     });
+  },
+  auth: {
+    signup: (email: string, password: string, displayName?: string) =>
+      request<{ user: Record<string, unknown>; token: string }>("/auth/signup", {
+        method: "POST",
+        body: JSON.stringify({ email, password, displayName }),
+      }),
+    login: (email: string, password: string) =>
+      request<{ user: Record<string, unknown>; token: string }>("/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      }),
+    google: (idToken: string) =>
+      request<{ user: Record<string, unknown>; token: string }>("/auth/google", {
+        method: "POST",
+        body: JSON.stringify({ idToken }),
+      }),
+    me: (token: string) =>
+      request<{ user: Record<string, unknown> }>("/auth/me", {
+        headers: { Authorization: \`Bearer \${token}\` },
+      }),
   },
 };
 
@@ -220,6 +246,26 @@ const { upload } = await res.json();`;
       path: `/api/v1/projects/${project.id}/uploads`,
       purpose: "List or upload multipart images to Cloudinary",
     },
+    {
+      method: "POST",
+      path: `/api/v1/projects/${project.id}/auth/signup`,
+      purpose: "Register an email/password user and return a JWT",
+    },
+    {
+      method: "POST",
+      path: `/api/v1/projects/${project.id}/auth/login`,
+      purpose: "Sign in with email/password and return a JWT",
+    },
+    {
+      method: "POST",
+      path: `/api/v1/projects/${project.id}/auth/google`,
+      purpose: "Sign in with a Google / Firebase ID token and return a JWT",
+    },
+    {
+      method: "GET",
+      path: `/api/v1/projects/${project.id}/auth/me`,
+      purpose: "Verify Bearer token and return the current user",
+    },
   ];
 
   async function handleCopyPrompt() {
@@ -241,11 +287,11 @@ const { upload } = await res.json();`;
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" aria-hidden="true" />
         <div>
           <p className="font-semibold text-sky-950 dark:text-sky-100">
-            Database CRUD &amp; Cloudinary Uploads API (v1)
+            Database CRUD, Authentication &amp; Cloudinary Uploads API (v1)
           </p>
           <p className="mt-1 leading-relaxed text-sky-900/85 dark:text-sky-200/90">
-            Save any JSON data, manage collections, and upload images. Every
-            request requires a project-scoped{" "}
+            Save any JSON data, authenticate users (Email/Password &amp;
+            Google), and upload images. Every request requires a project-scoped{" "}
             <code className="rounded bg-white/70 px-1.5 py-0.5 font-mono text-xs dark:bg-sky-950/80">
               X-API-Key
             </code>{" "}
@@ -257,8 +303,7 @@ const { upload } = await res.json();`;
             <code className="rounded bg-white/70 px-1.5 py-0.5 font-mono text-xs dark:bg-sky-950/80">
               X-Mobile-App-Id
             </code>
-            . End-user authentication endpoints for dummy projects are excluded in
-            this version.
+            .
           </p>
         </div>
       </div>
@@ -350,6 +395,9 @@ const { upload } = await res.json();`;
             </div>
             <div className="pl-10 text-zinc-400">
               ├── collections/{"{collection}"}/documents/{"{docId}"}
+            </div>
+            <div className="pl-10 text-zinc-400">
+              ├── users/{"{userId}"}
             </div>
             <div className="pl-10 text-zinc-400">
               └── uploads/{"{uploadId}"}

@@ -11,27 +11,36 @@ import {
   RefreshCw,
   Shield,
   Smartphone,
+  Users,
 } from "lucide-react";
 import type {
   CollectionMeta,
   ProjectRecord,
   PublicApiKey,
+  PublicProjectUser,
   UploadRecord,
 } from "@/lib/types";
 import { AppShell } from "@/components/layout/AppShell";
 import { Badge, Button, Card, Tabs, type TabItem } from "@/components/ui";
 import { IntegrationTab } from "@/components/projects/IntegrationTab";
 import { DataExplorerTab } from "@/components/projects/DataExplorerTab";
+import { AuthenticationTab } from "@/components/projects/AuthenticationTab";
 import { UploadsTab } from "@/components/projects/UploadsTab";
 import { SecurityKeysTab } from "@/components/projects/SecurityKeysTab";
 
-export type ProjectTabId = "integration" | "data" | "uploads" | "security";
+export type ProjectTabId =
+  | "integration"
+  | "data"
+  | "auth"
+  | "uploads"
+  | "security";
 
 export interface ProjectDetailClientProps {
   initialProject: ProjectRecord;
   initialApiKeys: PublicApiKey[];
   initialCollections: CollectionMeta[];
   initialUploads: UploadRecord[];
+  initialUsers?: PublicProjectUser[];
   ownerEmail: string;
 }
 
@@ -40,6 +49,7 @@ export function ProjectDetailClient({
   initialApiKeys,
   initialCollections,
   initialUploads,
+  initialUsers = [],
   ownerEmail,
 }: ProjectDetailClientProps) {
   const [project, setProject] = useState<ProjectRecord>(initialProject);
@@ -47,6 +57,7 @@ export function ProjectDetailClient({
   const [collections, setCollections] =
     useState<CollectionMeta[]>(initialCollections);
   const [uploads, setUploads] = useState<UploadRecord[]>(initialUploads);
+  const [users, setUsers] = useState<PublicProjectUser[]>(initialUsers);
   const [activeTab, setActiveTab] = useState<ProjectTabId>("integration");
   const [refreshing, setRefreshing] = useState(false);
 
@@ -64,6 +75,7 @@ export function ProjectDetailClient({
         apiKeys?: PublicApiKey[];
         collections?: CollectionMeta[];
         recentUploads?: UploadRecord[];
+        users?: PublicProjectUser[];
       };
       if (payload.project) {
         setProject(payload.project);
@@ -76,6 +88,9 @@ export function ProjectDetailClient({
       }
       if (payload.recentUploads) {
         setUploads(payload.recentUploads);
+      }
+      if (payload.users) {
+        setUsers(payload.users);
       }
     } finally {
       setRefreshing(false);
@@ -95,6 +110,12 @@ export function ProjectDetailClient({
       label: "Data Explorer",
       icon: <Database className="h-4 w-4" />,
       badge: project.stats.documentsCount,
+    },
+    {
+      id: "auth",
+      label: "Authentication",
+      icon: <Users className="h-4 w-4" />,
+      badge: users.length,
     },
     {
       id: "uploads",
@@ -245,6 +266,15 @@ export function ProjectDetailClient({
               projectId={project.id}
               initialCollections={collections}
               onDataMutated={() => void refreshProjectDetail()}
+            />
+          ) : null}
+
+          {activeTab === "auth" ? (
+            <AuthenticationTab
+              projectId={project.id}
+              apiKeys={apiKeys}
+              initialUsers={users}
+              onUsersMutated={() => void refreshProjectDetail()}
             />
           ) : null}
 

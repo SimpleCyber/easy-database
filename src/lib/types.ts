@@ -111,6 +111,24 @@ export interface UploadRecord {
   createdAt: string;
 }
 
+export type ProjectUserProvider = "password" | "google";
+
+export interface ProjectUserRecord {
+  id: string;
+  projectId: string;
+  email: string;
+  displayName: string | null;
+  photoUrl: string | null;
+  provider: ProjectUserProvider;
+  emailVerified: boolean;
+  passwordHash: string | null;
+  disabled: boolean;
+  createdAt: string;
+  lastLoginAt: string;
+}
+
+export type PublicProjectUser = Omit<ProjectUserRecord, "passwordHash">;
+
 export interface ApiErrorBody {
   error: {
     code: string;

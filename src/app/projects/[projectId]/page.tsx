@@ -30,10 +30,11 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
     notFound();
   }
 
-  const [rawApiKeys, collections, recentUploads] = await Promise.all([
+  const [rawApiKeys, collections, recentUploads, users] = await Promise.all([
     storage.listApiKeys(projectId),
     storage.listCollections(projectId),
     storage.listUploads(projectId, 30),
+    storage.listUsers(projectId, 100),
   ]);
 
   const apiKeys: PublicApiKey[] = rawApiKeys.map(
@@ -49,6 +50,7 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
       initialApiKeys={apiKeys}
       initialCollections={collections}
       initialUploads={recentUploads}
+      initialUsers={users}
       ownerEmail={authState.session.email}
     />
   );

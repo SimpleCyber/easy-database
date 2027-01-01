@@ -1,5 +1,3 @@
-import fs from "node:fs";
-import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GET as listCollections } from "@/app/api/v1/projects/[projectId]/collections/route";
 import {
@@ -20,20 +18,6 @@ import {
   restoreEnv,
   snapshotEnv,
 } from "./helpers/setup";
-
-function listAllPaths(dir: string): string[] {
-  if (!fs.existsSync(dir)) return [];
-  const entries = fs.readdirSync(dir, { withFileTypes: true });
-  const results: string[] = [];
-  for (const entry of entries) {
-    const full = path.join(dir, entry.name);
-    results.push(full);
-    if (entry.isDirectory()) {
-      results.push(...listAllPaths(full));
-    }
-  }
-  return results;
-}
 
 describe("v1 Collection/Document CRUD API & cross-project isolation", () => {
   let envSnapshot: Record<string, string | undefined>;
@@ -342,21 +326,5 @@ describe("v1 Collection/Document CRUD API & cross-project isolation", () => {
       }
     );
     expect(resGetB.status).toBe(404);
-  });
-
-  it("exposes zero dummy-project end-user auth API routes under src/app/api/v1", () => {
-    const v1Root = path.resolve(__dirname, "..", "src", "app", "api", "v1");
-    expect(fs.existsSync(v1Root)).toBe(true);
-
-    const allPaths = listAllPaths(v1Root).map((p) =>
-      path.relative(v1Root, p).replace(/\\/g, "/").toLowerCase()
-    );
-
-    const forbiddenSegments = ["auth", "login", "logout", "signup", "register", "session"];
-    for (const rel of allPaths) {
-      for (const seg of forbiddenSegments) {
-        expect(rel.split("/").includes(seg), `Unexpected v1 auth route segment "${seg}" in ${rel}`).toBe(false);
-      }
-    }
   });
 });
