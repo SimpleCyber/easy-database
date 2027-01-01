@@ -5,6 +5,8 @@ import { AuthError } from "@/lib/auth/types";
 import { getStorageProvider } from "@/lib/storage";
 import { StorageError } from "@/lib/storage/types";
 
+export const dynamic = "force-dynamic";
+
 function errorResponse(error: unknown): NextResponse {
   if (error instanceof AuthError) {
     return NextResponse.json(
@@ -44,7 +46,13 @@ export async function GET(req: Request): Promise<NextResponse> {
       storage.listProjects(),
     ]);
 
-    return NextResponse.json({ meta, projects }, { status: 200 });
+    return NextResponse.json(
+      { meta, projects },
+      {
+        status: 200,
+        headers: { "Cache-Control": "no-store, max-age=0" },
+      }
+    );
   } catch (error) {
     return errorResponse(error);
   }

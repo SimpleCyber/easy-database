@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -104,6 +104,11 @@ export function DashboardClient({
 }: DashboardClientProps) {
   const [meta, setMeta] = useState<AppMeta>(initialMeta);
   const [projects, setProjects] = useState<ProjectRecord[]>(initialProjects);
+
+  useEffect(() => {
+    setMeta(initialMeta);
+    setProjects(initialProjects);
+  }, [initialMeta, initialProjects]);
   const [searchQuery, setSearchQuery] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
