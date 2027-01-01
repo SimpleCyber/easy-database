@@ -126,14 +126,14 @@ export function UploadsTab({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <UploadCloud className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-            <span>Cloudinary Test Uploader</span>
+            <UploadCloud className="h-4 w-4 text-[#e86c3a]" aria-hidden="true" />
+            <span>Cloudinary uploader</span>
           </CardTitle>
           <CardDescription>
             Validates image magic bytes (JPEG, PNG, WebP, GIF, AVIF up to 5 MB),
             uploads via Cloudinary environment credentials, and records metadata
             under{" "}
-            <code className="font-mono text-xs text-zinc-300">
+            <code className="font-mono text-xs text-[var(--text-main)]">
               app/meta/projects/{projectId}/uploads
             </code>
             .
@@ -144,7 +144,7 @@ export function UploadsTab({
             {error ? (
               <div
                 role="alert"
-                className="rounded-lg border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-200 sm:text-sm"
+                className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-200 sm:text-sm"
               >
                 {error}
               </div>
@@ -154,7 +154,7 @@ export function UploadsTab({
               <div className="flex flex-col gap-1.5">
                 <label
                   htmlFor="easydb-upload-file"
-                  className="text-xs font-medium text-zinc-300 sm:text-sm"
+                  className="text-xs font-medium text-[var(--text-main)] sm:text-sm"
                 >
                   Image file
                 </label>
@@ -163,7 +163,7 @@ export function UploadsTab({
                   type="file"
                   accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
                   onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                  className="min-h-[42px] w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-300 file:mr-3 file:rounded-md file:border-0 file:bg-zinc-800 file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-zinc-200 hover:file:bg-zinc-700"
+                  className="min-h-[40px] w-full rounded-xl border border-[var(--border-color)] bg-[var(--input-bg)] px-3 py-2 text-xs text-[var(--text-main)] file:mr-3 file:rounded-lg file:border-0 file:bg-black/[0.06] file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-[var(--text-main)] hover:file:bg-black/[0.1] dark:file:bg-white/[0.1]"
                 />
               </div>
 
@@ -200,7 +200,7 @@ export function UploadsTab({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {uploads.map((upload) => (
             <Card key={upload.id} className="flex flex-col overflow-hidden">
-              <div className="relative aspect-video w-full overflow-hidden border-b border-zinc-800 bg-zinc-950">
+              <div className="relative aspect-video w-full overflow-hidden border-b border-[var(--border-color)] bg-[var(--bg-main)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={upload.url}
@@ -211,14 +211,14 @@ export function UploadsTab({
               <CardContent className="flex-1 space-y-2.5 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Badge variant="info">{upload.format.toUpperCase()}</Badge>
-                  <span className="text-xs text-zinc-400">
+                  <span className="text-xs tabular-nums text-[var(--text-muted)]">
                     {formatBytes(upload.bytes)}
                     {upload.width && upload.height
-                      ? ` · ${upload.width}×${upload.height}`
+                      ? ` (${upload.width}×${upload.height})`
                       : ""}
                   </span>
                 </div>
-                <p className="truncate font-mono text-xs text-zinc-300">
+                <p className="truncate font-mono text-xs text-[var(--text-main)]">
                   {upload.publicId}
                 </p>
                 <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -228,7 +228,7 @@ export function UploadsTab({
                     onClick={() => void handleCopyUrl(upload)}
                     leftIcon={
                       copiedId === upload.id ? (
-                        <Check className="h-3.5 w-3.5 text-emerald-400" />
+                        <Check className="h-3.5 w-3.5 text-[#22c55e]" />
                       ) : (
                         <Copy className="h-3.5 w-3.5" />
                       )
@@ -241,7 +241,7 @@ export function UploadsTab({
                     target="_blank"
                     rel="noreferrer"
                     aria-label="Open uploaded image in new tab"
-                    className="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-zinc-700 bg-zinc-800/80 px-2.5 text-xs text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100"
+                    className="inline-flex min-h-[36px] items-center justify-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] px-2.5 text-xs text-[var(--text-main)] hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
                   >
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   </a>
