@@ -126,9 +126,15 @@ export function getFirebaseAdminCredentials(): FirebaseAdminCredentials {
     process.env.FIREBASE_SERVICE_ACCOUNT_JSON
   );
   const clientEmail = readTrimmedEnv(process.env.FIREBASE_CLIENT_EMAIL);
-  const rawPrivateKey = process.env.FIREBASE_PRIVATE_KEY
+  let rawPrivateKey = process.env.FIREBASE_PRIVATE_KEY
     ? process.env.FIREBASE_PRIVATE_KEY.trim()
     : "";
+  if (
+    (rawPrivateKey.startsWith('"') && rawPrivateKey.endsWith('"')) ||
+    (rawPrivateKey.startsWith("'") && rawPrivateKey.endsWith("'"))
+  ) {
+    rawPrivateKey = rawPrivateKey.slice(1, -1).trim();
+  }
   const privateKey = rawPrivateKey
     ? rawPrivateKey.replace(/\\n/g, "\n")
     : undefined;
