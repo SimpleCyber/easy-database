@@ -18,6 +18,7 @@ export interface FirebaseAdminCredentials {
   emulatorHost?: string;
 }
 
+
 export interface CloudinaryEnvConfig {
   cloudName: string;
   apiKey: string;
